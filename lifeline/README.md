@@ -183,7 +183,7 @@ recordLiveEvent(...) → busStore (globalThis)
 | **Real-Time** | SSE `EventSource`, `ws` `:3001`, `busStore`, Leaflet, OpenStreetMap |
 | **AI** | Gemini `3.5-flash-lite` + `embedding-2`, `streamGenerateText`, 16-chunk KB, fallback |
 | **Voice** | Web Speech API `webkitSpeechRecognition` |
-| **DB & Auth** | Supabase PostgreSQL, JWT, 350ms fallback to seeds (14 hospitals, 892 donors) |
+| **DB & Auth** | Supabase PostgreSQL for requests, donors, stock batches and confirmations. See the database setup guide in lifeline/README-DEPLOY.md. |
 | **Viz** | Recharts |
 | **Testing** | `npx tsx scripts/verify.ts` 39 suites |
 | **Hosting** | Vercel Global Edge |

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getRequestById, updateRequestStatus, tryAcquireRequestLock, releaseRequestLock } from "@/lib/store";
+import { getRequestById } from "@/lib/store";
+import { supabase } from "@/lib/supabaseClient";
 import { recordLiveEvent } from "@/lib/services/eventService";
 import { createDelivery } from "@/lib/services/deliveryService";
 
@@ -23,36 +24,15 @@ export async function PATCH(req: NextRequest) {
       );
     }
 
-    // Atomic in-process lock acquisition — synchronous, race-safe.
-    if (!tryAcquireRequestLock(requestId)) {
-      return NextResponse.json(
-        {
-          error: "First-confirmed-lock active. This request has already been claimed by another hospital.",
-          conflict: true,
-        },
-        { status: 409 }
-      );
-    }
-
     const request = await getRequestById(requestId);
-
-    if (!request) {
-      releaseRequestLock(requestId);
-      return NextResponse.json(
-        { error: "Request not found." },
-        { status: 404 }
-      );
+    if (!request) return NextResponse.json({ error: "Request not found." }, { status: 404 });
+    const { data: sourceType } = await supabase.rpc("confirm_source", {
+      p_request: requestId, p_source: confirmedSourceId,
+    }).throwOnError();
+    if (sourceType === "missing") return NextResponse.json({ error: "Request not found." }, { status: 404 });
+    if (sourceType !== "bank" && sourceType !== "donor") {
+      return NextResponse.json({ conflict: true, error: "Request or source unavailable." }, { status: 409 });
     }
-
-    if (request.status === "confirmed") {
-      return NextResponse.json(
-        { error: "This request is already confirmed. First-confirmed-lock active." },
-        { status: 409 }
-      );
-    }
-
-    // Apply first-confirmed-lock in database
-    await updateRequestStatus(requestId, "confirmed");
 
     // Publish live confirmation event
     recordLiveEvent({
@@ -69,7 +49,7 @@ export async function PATCH(req: NextRequest) {
         requestId,
         hospitalName: request.hospitalName,
         bloodGroup: request.bloodGroup,
-        sourceType: "donor",
+        sourceType,
         sourceName: confirmedSourceName || confirmedSourceId,
         fromLat: request.location.lat + 0.015,
         fromLng: request.location.lng + 0.012,

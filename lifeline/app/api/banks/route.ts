@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getBankUnits, addBankUnit, getHospitals, updateHospitalInventory, getRequestHistory } from "@/lib/store";
+import { getBankUnits, addBankUnit, getHospitals, getRequestHistory } from "@/lib/store";
+import { supabase } from "@/lib/supabaseClient";
 import { BankInventoryUnit, BloodGroup } from "@/lib/types";
 import { recordLiveEvent } from "@/lib/services/eventService";
 import { compute7DayShortageAlerts } from "@/lib/services/inventoryService";
@@ -12,7 +13,7 @@ export async function GET() {
   try {
     const bankUnitsList = await getBankUnits();
     const hospitalsList = await getHospitals();
-    const requestHistory = getRequestHistory();
+    const requestHistory = await getRequestHistory();
     
     // Compute shortage alerts for default hospital
     const primaryHospital = hospitalsList[0];
@@ -40,7 +41,7 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const { bankName, bloodGroup, unitsAvailable, expiryDays, location } = body;
 
-    if (!bankName || !bloodGroup || unitsAvailable === undefined) {
+    if (!bankName || !bloodGroup || !Number.isSafeInteger(Number(unitsAvailable)) || Number(unitsAvailable) < 0) {
       return NextResponse.json({ error: "Missing required stock fields." }, { status: 400 });
     }
 
@@ -48,7 +49,7 @@ export async function POST(req: NextRequest) {
     expDate.setDate(expDate.getDate() + (Number(expiryDays) || 30));
 
     const newUnit: BankInventoryUnit = {
-      id: `unit_${Date.now()}`,
+      id: `unit_${crypto.randomUUID()}`,
       bankId: `bank_${bankName.toLowerCase().replace(/[^a-z0-9]/g, "_")}`,
       bankName,
       location: location || { lat: 28.6139, lng: 77.2090, label: "Regional Blood Center, Delhi" },
@@ -87,13 +88,15 @@ export async function PATCH(req: NextRequest) {
       return NextResponse.json({ error: "Missing required fields: hospitalId, bloodGroup, units." }, { status: 400 });
     }
 
-    const updatedHospital = await updateHospitalInventory(hospitalId, {
-      [bloodGroup as BloodGroup]: Number(units),
-    });
-
-    if (!updatedHospital) {
-      return NextResponse.json({ error: "Hospital not found." }, { status: 404 });
+    const { data: result } = await supabase.rpc("adjust_bank_total", {
+      p_bank: hospitalId, p_group: bloodGroup, p_units: units, p_expected: body.expectedUnits ?? null,
+    }).throwOnError();
+    if (result !== "ok") {
+      return NextResponse.json({ error: result === "batch_required" ? "Register a stock batch with an expiry date first." : result },
+        { status: result === "missing" ? 404 : 409 });
     }
+    const updatedHospital = (await getHospitals()).find(h => h.id === hospitalId);
+    if (!updatedHospital) throw new Error("Hospital inventory unavailable");
 
     recordLiveEvent({
       type: "stock_updated",

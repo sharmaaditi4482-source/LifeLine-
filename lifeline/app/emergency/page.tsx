@@ -4,7 +4,7 @@ import { useState, useEffect, useRef } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { BloodGroup, MatchResult, Location } from "@/lib/types";
-import { resolveLocation } from "@/lib/store";
+import { resolveLocation } from "@/lib/location";
 import ExplainMatchButton from "@/components/ai/ExplainMatchButton";
 import DonorOutreachButton from "@/components/ai/DonorOutreachButton";
 import SosSummaryCard from "@/components/ai/SosSummaryCard";

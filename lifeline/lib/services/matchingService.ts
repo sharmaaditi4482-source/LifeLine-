@@ -235,7 +235,7 @@ export function matchRequest(
   // ── 2. EVALUATE HOSPITAL / BLOOD BANK INVENTORY ──
   for (const unit of bankUnits) {
     // Safety check 1: Must have available units
-    if (unit.unitsAvailable <= 0) {
+    if (unit.unitsAvailable < request.unitsNeeded) {
       continue;
     }
 
