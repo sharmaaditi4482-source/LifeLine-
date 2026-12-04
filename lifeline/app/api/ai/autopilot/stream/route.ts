@@ -2,7 +2,7 @@ import { retrieveChunks } from "@/lib/ai/vectorStore";
 import { streamGenerateText, hasGeminiKey } from "@/lib/ai/provider";
 import { getDonors, getBankUnits, getHospitals, getRequestHistory } from "@/lib/store";
 import { matchRequest } from "@/lib/services/matchingService";
-import { resolveLocation } from "@/lib/store";
+import { resolveLocation } from "@/lib/location";
 import { createDelivery } from "@/lib/services/deliveryService";
 import { recordLiveEvent } from "@/lib/services/eventService";
 import { compute7DayShortageAlerts } from "@/lib/services/inventoryService";
@@ -59,7 +59,7 @@ export async function POST(req: Request) {
         // Step 3: SaaS Risk Forecast (7-day velocity)
         send({ type: "step", id: "risk", status: "running", title: "📊 SaaS Forecast: 7-day shortage risk", detail: `Analyzing burn rate for ${hospitalName}` });
         const hospitals = await getHospitals();
-        const history = getRequestHistory();
+        const history = await getRequestHistory();
         let tenantHosp = hospitals.find(h => h.name.toLowerCase().includes(hospitalName.toLowerCase())) || hospitals[0];
         const alerts = compute7DayShortageAlerts(tenantHosp.inventory, history).filter(a=>a.isUrgentAlert).slice(0,3);
         await new Promise(r => setTimeout(r, 400));

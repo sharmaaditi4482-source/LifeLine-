@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabaseClient";
 import { BloodGroup, MatchResult, UrgencyLevel, Location, HospitalProfile } from "@/lib/types";
-import { resolveLocation } from "@/lib/store";
+import { resolveLocation } from "@/lib/location";
 import { 
   ALL_BLOOD_GROUPS, 
   LOW_STOCK_THRESHOLD, 
@@ -321,6 +321,7 @@ export default function HospitalDashboard() {
           hospitalId: selectedHospitalId,
           bloodGroup: bg,
           units: newUnits,
+          expectedUnits: hospitals.find(h => h.id === selectedHospitalId)?.inventory[bg],
         }),
       });
 
@@ -331,6 +332,9 @@ export default function HospitalDashboard() {
         );
         setInventorySuccessMsg(`✓ ${bg} stock updated to ${newUnits} units`);
         setTimeout(() => setInventorySuccessMsg(""), 3000);
+      } else {
+        const data = await res.json();
+        setInventorySuccessMsg(data.error === "conflict" ? "Stock changed. Refresh before adjusting it." : data.error);
       }
     } finally {
       setInventorySavingBg(null);

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { matchRequest } from "@/lib/services/matchingService";
-import { getDonors, getBankUnits, addRequest, resolveLocation, ensureLocalFacilitiesForLocation } from "@/lib/store";
+import { getDonors, getBankUnits, addRequest } from "@/lib/store";
+import { resolveLocation } from "@/lib/location";
 import { BloodRequest } from "@/lib/types";
 import { recordLiveEvent } from "@/lib/services/eventService";
 
@@ -34,10 +35,9 @@ export async function POST(req: NextRequest) {
     }
 
     const resolvedLocation = await resolveLocation(location.label || hospitalName, { ...location, lat, lng });
-    await ensureLocalFacilitiesForLocation(resolvedLocation);
 
     const newRequest: BloodRequest = {
-      id: `req_${Date.now()}`,
+      id: `req_${crypto.randomUUID()}`,
       hospitalName: typeof hospitalName === "string" && hospitalName.trim() ? hospitalName.trim().slice(0, 120) : "Emergency Trauma Desk",
       bloodGroup,
       unitsNeeded: units,

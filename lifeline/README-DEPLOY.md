@@ -1,9 +1,11 @@
 # 🚀 LifeLine — Run & Deploy Guide (100% Free)
 
-This project is a **fully working** LifeLine MVP: Next.js + TypeScript,
-with a real matching engine, hospital dashboard, donor list, and bank
-inventory view. It uses in-memory seed data, so it works instantly with
-**zero setup** — no database account needed to demo it.
+Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` in
+`.env.local` and in the deployment environment. For a fresh database, run
+`supabase-schema.sql` and then `migrations/001_authoritative_store.sql`.
+For an existing installation of the original schema, run only the migration
+before deploying this version. Review existing inventory for demo records.
+An isolated demo database may optionally load `scripts/demo-seed.sql`.
 
 ---
 
@@ -59,8 +61,6 @@ that you can put in your hackathon submission.
 - End-to-end flow: raise request → get ranked matches → confirm/lock
 
 ⚠️ **Simulated for the demo (documented, not hidden):**
-- Data is in-memory (resets when the server restarts) instead of a
-  persistent database
 - Hospital location is picked from a preset list instead of live GPS
 - Notifications (SMS/email) are not wired up yet — the UI shows what
   *would* happen (lock confirmation message)
@@ -71,13 +71,6 @@ This is completely normal for a hackathon MVP — judges care that the
 ---
 
 ## 5. Next steps to make it production-grade (if you have more time)
-
-### Add persistent database (Supabase — free tier)
-1. Create a project at https://supabase.com (free, no card required)
-2. Create tables matching `lib/types.ts` (donors, bank_units, requests)
-3. Replace `lib/store.ts` functions with Supabase client calls —
-   `matchingEngine.ts` doesn't need to change at all, since it just
-   takes arrays of donors/bankUnits as input
 
 ### Add real authentication
 - Supabase Auth (free) — email/password or phone OTP for donor sign-up
